@@ -1,39 +1,44 @@
-# Color_Splash
-Welcome to Color Splash - the revolutionary software that brings new life to your vintage memories. With our advanced deep learning technology, you can now transform your black and white photos into vivid, full-color masterpieces in just a few clicks
+# Color Splash: automatic colorization of grayscale photos
 
+![Color Splash](logo.png)
 
-# *COLOR Splash - 'Infusing life into grayscale images with Deep leanring'*
+Color Splash is a desktop tool that colorizes black-and-white photos and webcam frames. It wraps the pretrained colorization network of [Zhang, Isola and Efros, *Colorful Image Colorization* (ECCV 2016)](https://arxiv.org/abs/1603.08511) in a simple PySimpleGUI interface, using OpenCV's DNN module for inference.
 
-**INTRODUCTION:**
- 
- *Colorizing images is a complex task that requires prior knowledge of image content and manual adjustments to achieve artifact-free quality. This is typically done by hand in tools like Photoshop, which is time-consuming and requires a lot of energy. Machine learning and deep learning techniques can be used to automate this process and make it easier.*
+## How it works
 
-** Model **
-Download the model through this link:
-https://mega.nz/file/tzIyAJZK#l1_iOPulwOApQ2SKBgjyZVtuTFgIX6HOZgnewG4NldM
+The network predicts color from lightness alone, working in the CIE Lab color space:
 
-**OUR PRODUCT:**
+1. Convert the input image from BGR to Lab and keep the lightness channel **L**.
+2. Resize L to 224 × 224 and mean-centre it (L − 50).
+3. The network predicts a distribution over 313 quantized **ab** color bins per pixel; the cluster centres (`model/pts_in_hull.npy`) are loaded as a 1 × 1 convolution to turn that distribution into **ab** values.
+4. Upsample the predicted **ab** channels to the original resolution and recombine them with the original full-resolution L.
+5. Convert Lab back to BGR, clip to [0, 1] and save as 8-bit.
 
-*We have developed a user-friendly Python interface that converts black and white images to the best possible colorized images. Our interface uses cv2, PySimpleGUI, and numpy to implement the colorization network. It is easy to use and produces high-quality results.*
+## Setup
 
-**IMPLEMENTATION:**
+```bash
+pip install opencv-python numpy PySimpleGUI
+```
 
-*1)	Load the input image from disk, scale the pixel intensities to the range [0, 1], and then convert the image from the BGR to Lab color space*
- 
-*2)	Resize the Lab image to 224x224 (the dimensions the colorization network accepts), split channels, extract the 'L' channel, and then perform mean centering*
+Download the pretrained weights `colorization_release_v2.caffemodel` ([mirror](https://mega.nz/file/tzIyAJZK#l1_iOPulwOApQ2SKBgjyZVtuTFgIX6HOZgnewG4NldM), original release in the [authors' repository](https://github.com/richzhang/colorization)) and place it in `model/`.
 
-*3)	Pass the L channel through the network which will predict the 'a' and 'b' channel values*
+```bash
+python Colorizer.py
+```
 
-*4)	Resize the predicted 'ab' volume to the same dimensions as our input image*
+## Credits
 
-*5)	Grab the 'L' channel from the original input image (not the resized one) and concatenate the original 'L' channel with the predicted 'ab' channels*
+The colorization model, its architecture (`colorization_deploy_v2.prototxt`) and the ab cluster centres are by Richard Zhang, Phillip Isola and Alexei A. Efros. This repository contributes the application around the model: the GUI, image and webcam input, and the pre- and post-processing pipeline.
 
-*6)	Convert the output image from the Lab color space to RGB, then clip any values that fall outside the range [0, 1]*
+```bibtex
+@inproceedings{zhang2016colorful,
+  title     = {Colorful Image Colorization},
+  author    = {Zhang, Richard and Isola, Phillip and Efros, Alexei A},
+  booktitle = {ECCV},
+  year      = {2016}
+}
+```
 
-*7)	The current colorized image is represented as a floating point data type in the range [0, 1] -- let's convert to an unsigned 8-bit integer representation in the range [0, 255]*
+## License
 
-*8) Save the image in the desired location.
-
-
-
-
+MIT (see [LICENSE](LICENSE)) for the code in this repository. The pretrained model is subject to its authors' license.
